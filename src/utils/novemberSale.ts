@@ -1,7 +1,7 @@
 import { ClubPlan, PERSONAL_TIERS, PLAN_PAYMENTS, ProdamusOrder } from './prodamus';
 
 export const NOVEMBER_SALE_START = Date.parse('2026-11-01T00:00:00+03:00');
-export const NOVEMBER_SALE_END = Date.parse('2026-12-01T00:00:00+03:00');
+export const NOVEMBER_SALE_END = Date.parse('2026-11-30T15:12:00+03:00');
 export const NOVEMBER_SALE_LAST_DAY = '2026-11-30';
 
 export const isNovemberSale = (now: number): boolean => now >= NOVEMBER_SALE_START && now < NOVEMBER_SALE_END;
@@ -20,7 +20,7 @@ const getOffer = (regular: ProdamusOrder, salePrice: number, saleActive: boolean
         onSale,
         regular: regular.sum,
         discount: onSale ? Math.round((1 - amount / regular.sum) * 100) : 0,
-        payment: onSale ? { ...regular, sum: amount, linkExpired: '01.12.2026 00:00' } : regular,
+        payment: onSale ? { ...regular, sum: amount, linkExpired: '30.11.2026 15:12' } : regular,
     };
 };
 
