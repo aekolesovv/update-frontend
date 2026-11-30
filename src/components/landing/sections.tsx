@@ -31,6 +31,14 @@ const OfferArrow: FC = () => (
 );
 
 /* ===== NAV ===== */
+const NAV_SECTIONS = [
+    { href: '#format', label: 'Формат клубов' },
+    { href: '#founders', label: 'Команда' },
+    { href: '#price', label: 'Подписка' },
+    { href: '#personal', label: 'Персональные занятия' },
+    { href: '#faq', label: 'FAQ' },
+];
+
 export const Nav: FC<{ onModal: OpenModal }> = ({ onModal }) => {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
@@ -40,7 +48,13 @@ export const Nav: FC<{ onModal: OpenModal }> = ({ onModal }) => {
         if (!open) return;
         const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        const drawerWidth = window.matchMedia('(max-width: 1024px)');
+        const closeOnDesktop = (event: MediaQueryListEvent) => {
+            if (!event.matches) setOpen(false);
+        };
+        drawerWidth.addEventListener('change', closeOnDesktop);
         return () => {
+            drawerWidth.removeEventListener('change', closeOnDesktop);
             document.body.style.overflow = prev;
         };
     }, [open]);
@@ -56,18 +70,11 @@ export const Nav: FC<{ onModal: OpenModal }> = ({ onModal }) => {
                 </span>
             </a>
             <div className="nav-menu">
-                <a href="#format" className="nav-pill">
-                    Формат клубов
-                </a>
-                <a href="#founders" className="nav-pill">
-                    Команда
-                </a>
-                <a href="#price" className="nav-pill">
-                    Подписка
-                </a>
-                <a href="#faq" className="nav-pill">
-                    FAQ
-                </a>
+                {NAV_SECTIONS.map(({ href, label }) => (
+                    <a key={href} href={href} className="nav-pill">
+                        {label}
+                    </a>
+                ))}
                 <Link href="/test" className="nav-pill nav-pill--test">
                     Тест уровня
                 </Link>
@@ -79,25 +86,19 @@ export const Nav: FC<{ onModal: OpenModal }> = ({ onModal }) => {
                 type="button"
                 className={'nav-burger' + (open ? ' open' : '')}
                 aria-label="Меню"
+                aria-controls="nav-drawer"
                 aria-expanded={open}
                 onClick={() => setOpen(v => !v)}
             >
                 <span />
             </button>
 
-            <div className={'nav-drawer' + (open ? ' open' : '')}>
-                <a href="#format" className="nav-drawer-link" onClick={close}>
-                    Формат клубов
-                </a>
-                <a href="#founders" className="nav-drawer-link" onClick={close}>
-                    Команда
-                </a>
-                <a href="#price" className="nav-drawer-link" onClick={close}>
-                    Подписка
-                </a>
-                <a href="#faq" className="nav-drawer-link" onClick={close}>
-                    FAQ
-                </a>
+            <div id="nav-drawer" className={'nav-drawer' + (open ? ' open' : '')}>
+                {NAV_SECTIONS.map(({ href, label }) => (
+                    <a key={href} href={href} className="nav-drawer-link" onClick={close}>
+                        {label}
+                    </a>
+                ))}
                 <Link href="/test" className="nav-drawer-link" onClick={close}>
                     Тест уровня
                 </Link>
@@ -906,6 +907,12 @@ const PLANS: Array<{
     },
 ];
 
+const PlanAmount: FC<{ amount: string }> = ({ amount }) => (
+    <div className="plan-amount">
+        {amount} <span className="cur">₽</span>
+    </div>
+);
+
 export const Pricing: FC<{ onModal: OpenModal }> = ({ onModal }) => (
     <section id="price" className="wrap reveal">
         <div className="section-eyebrow" style={{ textAlign: 'center' }}>
@@ -926,9 +933,7 @@ export const Pricing: FC<{ onModal: OpenModal }> = ({ onModal }) => (
                     <div className="plan-duration">{p.duration}</div>
                     <p className="plan-for">{p.forText}</p>
                     {p.old ? <div className="plan-old">{p.old}</div> : <div className="plan-old empty">&nbsp;</div>}
-                    <div className="plan-amount">
-                        {p.amount} <span className="cur">₽</span>
-                    </div>
+                    <PlanAmount amount={p.amount} />
                     <p className="plan-sub">{p.sub}</p>
                     {p.badge && <span className="plan-badge">{p.badge}</span>}
 
@@ -983,16 +988,16 @@ export const Personal: FC<{ onModal: OpenModal }> = ({ onModal }) => (
                                 aria-label={`Перейти к оплате: ${tier.label}, ${formatRubles(tier.sum)}`}
                             >
                                 {tier.discount > 0 && (
-                                    <span className="pers-tier-badge">{formatDiscount(tier.discount)}</span>
+                                    <span className="plan-badge pers-tier-badge">{formatDiscount(tier.discount)}</span>
                                 )}
                                 <h4 className="pers-tier-label">
-                                    <span>{tier.lessons === 1 ? 'Разовое' : 'Абонемент'}</span>
-                                    {tier.label}
+                                    <span className="plan-eyebrow">{tier.lessons === 1 ? 'Разовое' : 'Абонемент'}</span>
+                                    <span className="plan-duration">{tier.label}</span>
                                 </h4>
-                                {tier.discount > 0 && <s>{formatRubles(tier.regularSum)}</s>}
-                                <div className="pers-tier-price">{formatRubles(tier.sum)}</div>
-                                <small>{formatRubles(tier.perLesson)} / занятие</small>
-                                {tier.lessons === 24 && <span className="pers-rec">Рекомендуем</span>}
+                                {tier.discount > 0 && <s className="plan-old">{formatRubles(tier.regularSum)}</s>}
+                                <PlanAmount amount={tier.sum.toLocaleString('ru-RU')} />
+                                <small className="plan-sub">{formatRubles(tier.perLesson)} / занятие</small>
+                                {tier.lessons === 24 && <span className="plan-ribbon pers-rec">Рекомендуем</span>}
                             </Link>
                         ))}
                     </div>
