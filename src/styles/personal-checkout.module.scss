@@ -1,0 +1,45 @@
+.checkout {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.checkout .panel {
+    width: min(100%, 480px);
+    padding: clamp(24px, 5vw, 44px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.panel .discount {
+    margin-top: 20px;
+    color: var(--ink-soft);
+}
+
+.panel .amount {
+    margin-top: 8px;
+    color: var(--accent);
+    font: 400 clamp(40px, 8vw, 64px)/1.15 var(--font-display);
+}
+
+.panel .unit, .panel .notice {
+    color: var(--ink-soft);
+    font-size: 14px;
+}
+
+.checkout .panel button {
+    margin-top: 24px;
+}
+
+.panel .notice {
+    margin-top: 14px;
+}
+
+.notice a {
+    text-decoration: underline;
+}
