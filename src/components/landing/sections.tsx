@@ -2,10 +2,8 @@
 import { FC, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AriaChat } from './AriaChat';
-import { NovemberSaleBadge } from './NovemberSaleLink';
 import { ModalSource } from './modal/pitches';
-import { ClubPlan, PERSONAL_TIERS, PLAN_PAYMENTS } from '@/utils/prodamus';
-import { formatPrice, getClubOffer, getPersonalOffer, NOVEMBER_SALE_LAST_DAY } from '@/utils/novemberSale';
+import { formatDiscount, formatRubles, PERSONAL_TIERS } from '@/utils/prodamus';
 
 export type OpenModal = (source: ModalSource) => void;
 
@@ -119,7 +117,7 @@ export const Nav: FC<{ onModal: OpenModal }> = ({ onModal }) => {
 };
 
 /* ===== HERO ===== */
-export const Hero: FC<{ onModal: OpenModal; showSaleOffer: boolean }> = ({ onModal, showSaleOffer }) => (
+export const Hero: FC<{ onModal: OpenModal }> = ({ onModal }) => (
     <header className="hero wrap">
         <h1 className="hero-logo">UPDATE YOU</h1>
         <div className="hero-sub">разговорный английский · b1—c1</div>
@@ -131,7 +129,6 @@ export const Hero: FC<{ onModal: OpenModal; showSaleOffer: boolean }> = ({ onMod
             <span className="hero-pain-line">Исследуем бизнес-тренды,</span>{' '}
             <span className="hero-pain-line">разбираем реальные кейсы и учимся свободно</span>{' '}
             <span className="hero-pain-line">обсуждать сложные идеи на английском.</span>
-            {showSaleOffer && <NovemberSaleBadge />}
         </p>
         <div className="hero-desktop-actions">
             <div className="hero-desktop-action">
@@ -247,33 +244,27 @@ export const Hero: FC<{ onModal: OpenModal; showSaleOffer: boolean }> = ({ onMod
                 </div>
             </article>
 
-            <article className={`tile${showSaleOffer ? ' november-sale-tile' : ''}`}>
+            <article className="tile">
                 <img className="tile-img" src="/images/landing/club-discussion.jpg" alt="Обсуждение за столом" />
-                {showSaleOffer ? (
-                    <NovemberSaleTileContent />
-                ) : (
-                    <>
-                        <h3 className="tile-title">
-                            Клубы
-                            <br />
-                            для B2—C1
-                        </h3>
-                        <div className="tile-bottom">
-                            <a href="#schedule" className="tile-btn">
-                                Узнать темы
-                            </a>
-                            <div className="tile-meta">
-                                <span>
-                                    Темы<strong>обновляются</strong>
-                                </span>
-                                <span>
-                                    Уровень<strong>advanced</strong>
-                                </span>
-                            </div>
-                            <TileArrow />
-                        </div>
-                    </>
-                )}
+                <h3 className="tile-title">
+                    Клубы
+                    <br />
+                    для B2—C1
+                </h3>
+                <div className="tile-bottom">
+                    <a href="#schedule" className="tile-btn">
+                        Узнать темы
+                    </a>
+                    <div className="tile-meta">
+                        <span>
+                            Темы<strong>обновляются</strong>
+                        </span>
+                        <span>
+                            Уровень<strong>advanced</strong>
+                        </span>
+                    </div>
+                    <TileArrow />
+                </div>
             </article>
 
             <article className="tile solid tile-offer" style={{ background: '#5a161f' }}>
@@ -307,30 +298,6 @@ export const Hero: FC<{ onModal: OpenModal; showSaleOffer: boolean }> = ({ onMod
         </div>
     </header>
 );
-
-const NovemberSaleTileContent = () => {
-    const offer = getClubOffer('plan-1', true);
-
-    return (
-        <>
-            <div className="november-sale-tile-heading">
-                <p className="november-sale-tile-label"><strong lang="en">Black Friday</strong><span>Школа английского</span></p>
-                <h3 className="tile-title">Не откладывай<br /><em>себя на январь.</em></h3>
-            </div>
-            <div className="november-sale-tile-offer">
-                <p>−{offer.discount}% на первый месяц</p>
-                <div className="november-sale-tile-prices">
-                    <strong>{formatPrice(offer.amount)}&nbsp;₽</strong>
-                    <s>{formatPrice(offer.regular)}&nbsp;₽</s>
-                </div>
-            </div>
-            <div className="tile-bottom">
-                <a href="#price" className="tile-btn">Начать в ноябре <span aria-hidden="true">→</span></a>
-                <time dateTime={NOVEMBER_SALE_LAST_DAY}>До 30 ноября включительно</time>
-            </div>
-        </>
-    );
-};
 
 /* ===== MARQUEE ===== */
 export const Marquee: FC = () => (
@@ -876,18 +843,24 @@ export const AriaBanner: FC<{ onModal: OpenModal }> = ({ onModal }) => (
 /* ===== PRICING ===== */
 const PLANS: Array<{
     featured: boolean;
-    months: number;
     duration: string;
     forText: string;
+    old: string | null;
+    amount: string;
+    sub: string;
+    badge: string | null;
     features: string[];
     cta: string;
-    source: ClubPlan;
+    source: ModalSource;
 }> = [
     {
         featured: false,
-        months: 1,
         duration: '1 месяц',
         forText: 'Попробовать формат. Понять — твоё или нет.',
+        old: null,
+        amount: '8 000',
+        sub: 'в месяц · попробовать формат',
+        badge: null,
         features: [
             '4 клуба в месяц по 1,5 часа',
             'Мини-группы 3–5 человек, твой уровень B1—C1',
@@ -899,9 +872,12 @@ const PLANS: Array<{
     },
     {
         featured: true,
-        months: 3,
         duration: '3 месяца',
         forText: 'Реальный апгрейд: с «понимаю» до «свободно говорю».',
+        old: '24 000 ₽',
+        amount: '21 600',
+        sub: '7 200 ₽ / мес · экономия 2 400 ₽',
+        badge: 'Скидка 10%',
         features: [
             'Всё из месячного тарифа',
             'Приоритетная запись на лучшее время',
@@ -913,9 +889,12 @@ const PLANS: Array<{
     },
     {
         featured: false,
-        months: 6,
         duration: '6 месяцев',
         forText: 'Смена уровня и закрепление: не откатишься через полгода.',
+        old: '48 000 ₽',
+        amount: '40 800',
+        sub: '6 800 ₽ / мес · экономия 7 200 ₽',
+        badge: 'Скидка 15%',
         features: [
             'Всё из 3-месячного тарифа',
             'Speaking-интенсив раз в месяц',
@@ -927,9 +906,7 @@ const PLANS: Array<{
     },
 ];
 
-const SaleRibbon = () => <span className="november-sale-ribbon" lang="en">Black Friday</span>;
-
-export const Pricing: FC<{ onModal: OpenModal; saleActive: boolean }> = ({ onModal, saleActive }) => (
+export const Pricing: FC<{ onModal: OpenModal }> = ({ onModal }) => (
     <section id="price" className="wrap reveal">
         <div className="section-eyebrow" style={{ textAlign: 'center' }}>
             — Подписка
@@ -939,63 +916,49 @@ export const Pricing: FC<{ onModal: OpenModal; saleActive: boolean }> = ({ onMod
             <br />
             <em>свой формат</em>
         </h2>
-        <p className="pricing-intro">{saleActive ? 'Акционные цены до 30 ноября включительно.' : 'Чем дольше — тем выгоднее.'}</p>
+        <p className="pricing-intro">Чем дольше — тем выгоднее.</p>
 
-        <div className={saleActive ? 'november-sale-frame' : undefined}>
-            {saleActive && <SaleRibbon />}
-            <div className="pricing">
-                {PLANS.map(p => {
-                    const offer = getClubOffer(p.source, saleActive);
-                    const monthlyTotal = PLAN_PAYMENTS['plan-1'].sum * p.months;
-                    const previous = offer.onSale ? offer.regular : monthlyTotal;
-                    const savings = previous - offer.amount;
-                    const discount = offer.onSale ? offer.discount : Math.round((savings / previous) * 100);
-                    const monthlyNote = offer.onSale ? 'за первый месяц' : 'в месяц · попробовать формат';
+        <div className="pricing">
+            {PLANS.map((p, i) => (
+                <article className={`plan${p.featured ? ' featured' : ''}`} key={i}>
+                    {p.featured && <div className="plan-ribbon">Популярный выбор</div>}
+                    <div className="plan-eyebrow">Подписка</div>
+                    <div className="plan-duration">{p.duration}</div>
+                    <p className="plan-for">{p.forText}</p>
+                    {p.old ? <div className="plan-old">{p.old}</div> : <div className="plan-old empty">&nbsp;</div>}
+                    <div className="plan-amount">
+                        {p.amount} <span className="cur">₽</span>
+                    </div>
+                    <p className="plan-sub">{p.sub}</p>
+                    {p.badge && <span className="plan-badge">{p.badge}</span>}
 
-                    return (
-                        <article className={`plan${p.featured ? ' featured' : ''}`} key={p.source}>
-                            {p.featured && <div className="plan-ribbon">Популярный выбор</div>}
-                            <div className="plan-eyebrow">Подписка</div>
-                            <div className="plan-duration">{p.duration}</div>
-                            <p className="plan-for">{p.forText}</p>
-                            {savings > 0 ? (
-                                <s className="plan-old">{formatPrice(previous)}&nbsp;₽</s>
-                            ) : (
-                                <div className="plan-old empty" aria-hidden="true">&nbsp;</div>
-                            )}
-                            <div className="plan-amount">
-                                {formatPrice(offer.amount)} <span className="cur">₽</span>
-                            </div>
-                            <p className="plan-sub">
-                                {p.months === 1 ? monthlyNote : `${formatPrice(offer.amount / p.months)} ₽ / мес`}
-                                {savings > 0 && ` · экономия ${formatPrice(savings)} ₽`}
-                            </p>
-                            {discount > 0 && <span className="plan-badge">{offer.onSale ? `−${discount}%` : `Скидка ${discount}%`}</span>}
+                    <div className="plan-divider" />
 
-                            <div className="plan-divider" />
+                    <ul className="plan-features">
+                        {p.features.map((f, j) => (
+                            <li key={j}>
+                                <span className="check">✓</span>
+                                <span>{f}</span>
+                            </li>
+                        ))}
+                    </ul>
 
-                            <ul className="plan-features">
-                                {p.features.map(feature => (
-                                    <li key={feature}>
-                                        <span className="check">✓</span>
-                                        <span>{feature}</span>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <button type="button" className="plan-cta" onClick={() => onModal(p.source)}>
-                                {p.cta}
-                            </button>
-                        </article>
-                    );
-                })}
-            </div>
+                    <button type="button" className="plan-cta" onClick={() => onModal(p.source)}>
+                        {p.cta}
+                    </button>
+                </article>
+            ))}
         </div>
     </section>
 );
 
 /* ===== Персональные занятия ===== */
-export const Personal: FC<{ onModal: OpenModal; saleActive: boolean }> = ({ onModal, saleActive }) => (
+const PERSONAL_FORMATS = [
+    { id: 'flexible', title: 'Гибкий формат', tiers: PERSONAL_TIERS.filter(tier => tier.lessons <= 8) },
+    { id: 'systematic', title: 'Системное обучение', tiers: PERSONAL_TIERS.filter(tier => tier.lessons > 8) },
+];
+
+export const Personal: FC<{ onModal: OpenModal }> = ({ onModal }) => (
     <section id="personal" className="wrap reveal personal">
         <div className="pers-panel">
             <div className="pers-eyebrow">— Индивидуально</div>
@@ -1008,25 +971,33 @@ export const Personal: FC<{ onModal: OpenModal; saleActive: boolean }> = ({ onMo
                 Мы выявим вашу зону роста в изучении английского языка, составим персональный план на основе интересующих
                 вас тем, учитывая ваш тип восприятия информации, цели и интенсивность занятий.
             </p>
-            <div className={saleActive ? 'november-sale-frame november-sale-frame--personal' : undefined}>
-                {saleActive && <SaleRibbon />}
-                <div className="pers-tiers">
-                    {PERSONAL_TIERS.map(tier => {
-                        const offer = getPersonalOffer(tier, saleActive);
-                        const isPackage = tier.lessons > 1;
-                        return (
-                            <div className="pers-tier" key={tier.orderId}>
-                                {isPackage && <div className="pers-tier-badge">−{offer.onSale ? offer.discount : 5}%</div>}
-                                <div className="pers-tier-label">
-                                    {isPackage && <>Абонемент<br /></>}{tier.label}
-                                </div>
-                                {offer.onSale && <s className="pers-tier-previous">{formatPrice(offer.regular)}&nbsp;₽</s>}
-                                <div className="pers-tier-price">{formatPrice(offer.amount)}&nbsp;₽</div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
+            {PERSONAL_FORMATS.map(format => (
+                <section className="pers-format" key={format.id} aria-labelledby={format.id}>
+                    <h3 id={format.id} className="pers-format-title">{format.title}</h3>
+                    <div className="pers-tiers">
+                        {format.tiers.map(tier => (
+                            <Link
+                                key={tier.lessons}
+                                className={tier.lessons === 24 ? 'pers-tier pers-recommended' : 'pers-tier'}
+                                href={tier.paymentPath}
+                                aria-label={`Перейти к оплате: ${tier.label}, ${formatRubles(tier.sum)}`}
+                            >
+                                {tier.discount > 0 && (
+                                    <span className="pers-tier-badge">{formatDiscount(tier.discount)}</span>
+                                )}
+                                <h4 className="pers-tier-label">
+                                    <span>{tier.lessons === 1 ? 'Разовое' : 'Абонемент'}</span>
+                                    {tier.label}
+                                </h4>
+                                {tier.discount > 0 && <s>{formatRubles(tier.regularSum)}</s>}
+                                <div className="pers-tier-price">{formatRubles(tier.sum)}</div>
+                                <small>{formatRubles(tier.perLesson)} / занятие</small>
+                                {tier.lessons === 24 && <span className="pers-rec">Рекомендуем</span>}
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            ))}
             <p className="pers-note">Все подробности расскажем на бесплатной диагностике вашего текущего уровня.</p>
             <button type="button" className="pers-cta" onClick={() => onModal('personal')}>
                 Хочу на персональные занятия

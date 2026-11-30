@@ -1,4 +1,5 @@
 import { FC, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import { sendEmail, EmailStatus } from '@/utils/sendEmail';
 import {
@@ -8,8 +9,7 @@ import {
     formatPhone,
     phoneDigits,
 } from './pitches';
-import { openProdamus, PERSONAL_TIERS, ProdamusOrder } from '@/utils/prodamus';
-import { formatPrice, getClubOffer, getPersonalOffer, isNovemberSale } from '@/utils/novemberSale';
+import { formatDiscount, formatRubles, openProdamus, PERSONAL_TIERS, PLAN_PAYMENTS, ProdamusOrder } from '@/utils/prodamus';
 
 type Step = 'choice' | 'form' | 'success' | 'tiers';
 
@@ -25,14 +25,13 @@ interface LeadModalProps {
     onClose: () => void;
     /** Scroll to the pricing section (used by the "выбрать тариф" path). */
     onScrollToPrice: () => void;
-    saleActive: boolean;
 }
 
-export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice, saleActive }) => {
+export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice }) => {
+    const router = useRouter();
     const open = source !== null;
     const [step, setStep] = useState<Step>('choice');
     const [status, setStatus] = useState<EmailStatus>('idle');
-    const [priceChanged, setPriceChanged] = useState(false);
     const closeBtnRef = useRef<HTMLButtonElement>(null);
 
     const {
@@ -48,7 +47,6 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
         if (open) {
             setStep('choice');
             setStatus('idle');
-            setPriceChanged(false);
             reset();
             const t = setTimeout(() => closeBtnRef.current?.focus(), 50);
             return () => clearTimeout(t);
@@ -76,18 +74,10 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
     }
 
     const pitch = PITCHES[source];
-    const clubOffer = source === 'plan-1' || source === 'plan-3' || source === 'plan-6'
-        ? getClubOffer(source, saleActive)
-        : null;
 
-    const pay = (cfg: ProdamusOrder, displayedAmount: number) => {
-        if (cfg.sum !== displayedAmount) {
-            setPriceChanged(true);
-            return;
-        }
-        const opened = openProdamus(cfg);
-        // If the Prodamus widget isn't ready yet, fall back to lead capture.
-        if (opened) onClose();
+    const pay = (order: ProdamusOrder, paymentPath?: string) => {
+        if (openProdamus(order)) onClose();
+        else if (paymentPath) void router.push(paymentPath);
         else setStep('form');
     };
 
@@ -97,8 +87,8 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
             setTimeout(onScrollToPrice, 280);
         } else if (source === 'personal') {
             setStep('tiers');
-        } else if (clubOffer) {
-            pay(getClubOffer(source, isNovemberSale(Date.now())).payment, clubOffer.amount);
+        } else {
+            pay(PLAN_PAYMENTS[source]);
         }
     };
 
@@ -146,7 +136,6 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
                 >
                     ×
                 </button>
-                {priceChanged && <p className="modal-hint" role="status">Цена изменилась. Проверь актуальную сумму перед оплатой.</p>}
 
                 {/* STEP 1 — choose path */}
                 <section className={`modal-step${step === 'choice' ? ' active' : ''}`}>
@@ -185,10 +174,7 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
                                 <span className="modal-option-title">{pitch.payTitle}</span>
                                 <span className="modal-option-arrow">→</span>
                             </div>
-                            <p className="modal-option-sub">
-                                {clubOffer && `${formatPrice(clubOffer.amount)} ₽${clubOffer.onSale ? ` (−${clubOffer.discount}%)` : ''} · `}
-                                {pitch.paySub}
-                            </p>
+                            <p className="modal-option-sub">{pitch.paySub}</p>
                         </button>
                     </div>
                 </section>
@@ -311,26 +297,22 @@ export const LeadModal: FC<LeadModalProps> = ({ source, onClose, onScrollToPrice
                     <p className="modal-desc">Сколько занятий берём? Оплата откроется сразу после выбора.</p>
 
                     <div className="modal-options">
-                        {PERSONAL_TIERS.map(tier => {
-                            const offer = getPersonalOffer(tier, saleActive);
-                            const note = tier.lessons === 1 ? 'Разовое занятие' : 'Скидка 5% за абонемент';
-                            return (
-                                <button
-                                    key={tier.orderId}
-                                    type="button"
-                                    className="modal-option modal-option--secondary"
-                                    onClick={() => pay(getPersonalOffer(tier, isNovemberSale(Date.now())).payment, offer.amount)}
-                                >
-                                    <div className="modal-option-row">
-                                        <span className="modal-option-title">{tier.label}</span>
-                                        <span className="modal-option-arrow">{formatPrice(offer.amount)} ₽</span>
-                                    </div>
-                                    <p className="modal-option-sub">
-                                        {offer.onSale ? <>−{offer.discount}% · вместо <s>{formatPrice(offer.regular)} ₽</s></> : note}
-                                    </p>
-                                </button>
-                            );
-                        })}
+                        {PERSONAL_TIERS.map(tier => (
+                            <button
+                                key={tier.orderId}
+                                type="button"
+                                className="modal-option modal-option--secondary"
+                                onClick={() => pay(tier, tier.paymentPath)}
+                            >
+                                <div className="modal-option-row">
+                                    <span className="modal-option-title">{tier.label}</span>
+                                    <span className="modal-option-arrow">{formatRubles(tier.sum)}</span>
+                                </div>
+                                <p className="modal-option-sub">
+                                    {tier.discount ? `${formatDiscount(tier.discount)} · ${formatRubles(tier.perLesson)} за занятие` : 'Разовое занятие'}
+                                </p>
+                            </button>
+                        ))}
                     </div>
 
                     <button type="button" className="modal-back" onClick={() => setStep('choice')}>
